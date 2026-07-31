@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Controle Financeiro da Igreja</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --navy:#0b1f3a;
+    --navy2:#122a4d;
+    --navy3:#1a3a66;
+    --gold:#d4af37;
+    --gold-light:#f0d878;
+    --green:#2e7d32;
+    --red:#c62828;
+    --orange:#e65100;
+    --bg:#f4f5f7;
+    --card:#ffffff;
+    --text:#1b2430;
+    --muted:#6b7686;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);padding-bottom:70px;}
+  header{background:linear-gradient(135deg,var(--navy),var(--navy3));color:#fff;padding:18px 16px 22px;text-align:center;position:relative;}
+  header h1{margin:0;font-size:19px;letter-spacing:.3px;}
+  header .sub{color:var(--gold-light);font-size:12.5px;margin-top:4px;}
+  header .cfgBtn{position:absolute;top:14px;right:14px;background:rgba(255,255,255,.12);border:1px solid var(--gold);color:var(--gold);border-radius:8px;padding:6px 9px;font-size:13px;cursor:pointer;}
+
+  .container{max-width:760px;margin:0 auto;padding:14px;}
+
+  .card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(11,31,58,.08);border:1px solid #eceef1;}
+
+  .summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+  .summary-item{background:var(--navy);color:#fff;border-radius:10px;padding:10px 12px;border-left:4px solid var(--gold);}
+  .summary-item.saida-box{border-left:4px solid var(--orange);}
+  .summary-item.full-width{grid-column:span 2;}
+  .summary-item.saldo{background:linear-gradient(135deg,var(--navy),var(--navy3));border-left:4px solid var(--gold);}
+  .summary-item .lbl{font-size:11px;color:var(--gold-light);text-transform:uppercase;letter-spacing:.4px;}
+  .summary-item .val{font-size:18px;font-weight:700;margin-top:2px;}
+  .summary-item.saldo .val{font-size:23px;color:var(--gold-light);}
+
+  .month-selector{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+  .month-selector button{background:var(--navy);color:#fff;border:none;border-radius:8px;width:36px;height:36px;font-size:16px;cursor:pointer;}
+  .month-selector .monthLabel{flex:1;text-align:center;font-weight:600;font-size:15px;color:var(--navy);text-transform:capitalize;}
+
+  .tabs{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--navy);z-index:50;box-shadow:0 -2px 10px rgba(0,0,0,.2);}
+  .tabs button{flex:1;background:none;border:none;color:#9fb0c9;padding:10px 4px 8px;font-size:11.5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;}
+  .tabs button .ic{font-size:19px;}
+  .tabs button.active{color:var(--gold);}
+
+  .tab-content{display:none;}
+  .tab-content.active{display:block;}
+
+  .btn{display:inline-block;padding:10px 16px;border-radius:9px;border:none;font-size:14px;font-weight:600;cursor:pointer;}
+  .btn-primary{background:var(--gold);color:var(--navy);}
+  .btn-secondary{background:var(--navy);color:#fff;}
+  .btn-outline{background:#fff;color:var(--navy);border:1.5px solid var(--navy);}
+  .btn-danger{background:#fff;color:var(--red);border:1.5px solid var(--red);}
+  .btn-block{width:100%;}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap;}
+
+  .fab{position:fixed;bottom:78px;right:18px;background:var(--gold);color:var(--navy);border:none;border-radius:50%;width:56px;height:56px;font-size:28px;box-shadow:0 4px 12px rgba(0,0,0,.3);cursor:pointer;z-index:40;}
+
+  .entry{border:1px solid #eceef1;border-radius:10px;padding:12px;margin-bottom:9px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;}
+  .entry .info{flex:1;}
+  .entry .tag{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px;margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px;}
+  .tag.dizimo{background:#e8f3e8;color:var(--green);}
+  .tag.oferta{background:#eaf1fb;color:#1c5aa8;}
+  .tag.despesa{background:#fbeaea;color:var(--red);}
+  .tag.saida{background:#fff3e0;color:var(--orange);}
+  .entry .desc{font-size:14px;font-weight:600;}
+  .entry .meta{font-size:12px;color:var(--muted);margin-top:2px;}
+  .entry .valor{font-size:15px;font-weight:700;white-space:nowrap;}
+  .valor.pos{color:var(--green);}
+  .valor.neg{color:var(--red);}
+  .valor.out{color:var(--orange);}
+  .entry .actions{display:flex;flex-direction:column;gap:6px;align-items:flex-end;}
+  .icon-btn{background:none;border:none;font-size:16px;cursor:pointer;color:var(--muted);padding:2px 4px;}
+  .anexo-link{font-size:11.5px;color:#1c5aa8;text-decoration:underline;cursor:pointer;display:inline-block;margin-top:3px;}
+
+  .empty{text-align:center;color:var(--muted);padding:30px 10px;font-size:14px;}
+
+  label{font-size:12.5px;font-weight:600;color:var(--navy);display:block;margin:10px 0 4px;}
+  input[type=text],input[type=number],input[type=date],select,textarea{
+    width:100%;padding:10px;border:1.5px solid #d9dee5;border-radius:8px;font-size:14px;background:#fafbfc;
+  }
+  input[type=file]{width:100%;font-size:13px;}
+  textarea{resize:vertical;min-height:50px;}
+
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(11,31,58,.55);z-index:100;align-items:flex-end;justify-content:center;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:#fff;border-radius:16px 16px 0 0;padding:18px 18px 24px;width:100%;max-width:760px;max-height:88vh;overflow-y:auto;}
+  .modal h3{margin:0 0 4px;color:var(--navy);}
+  .modal-close{float:right;background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;}
+
+  .report-preview{border:1px solid #eceef1;border-radius:10px;padding:14px;margin-top:10px;background:#fff;}
+  .report-doc{font-family:Arial,sans-serif;color:#1b2430;padding:16px;}
+  .report-doc h2{color:var(--navy);border-bottom:3px solid var(--gold);padding-bottom:8px;margin-bottom:4px;}
+  .report-doc .rmeta{font-size:12px;color:#555;margin-bottom:14px;}
+  .report-doc table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px;}
+  .report-doc th{background:var(--navy);color:#fff;padding:6px 8px;text-align:left;}
+  .report-doc td{padding:6px 8px;border-bottom:1px solid #e5e7ea;}
+  .report-doc .totrow td{font-weight:700;background:#f7f4e8;}
+  
+  .report-doc .grid-summary {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin: 14px 0;
+  }
+  @media(min-width: 480px) {
+    .report-doc .grid-summary {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
+  .report-doc .box{border:1px solid #e5e7ea;border-radius:8px;padding:8px;text-align:center;}
+  .report-doc .box .l{font-size:10.5px;color:#666;text-transform:uppercase;}
+  .report-doc .box .v{font-size:15px;font-weight:700;color:var(--navy);}
+  .report-doc .saldofinal{background:var(--navy);color:#fff;border-radius:8px;padding:12px;text-align:center;margin-top:12px;}
+  .report-doc .saldofinal .v{color:var(--gold-light);font-size:20px;}
+  .report-doc .anexos-title{margin-top:20px;margin-bottom:8px;font-size:14px;color:var(--navy);border-bottom:2px solid var(--gold);padding-bottom:6px;}
+  .report-doc .anexos-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;}
+  .report-doc .anexo-item{border:1px solid #e5e7ea;border-radius:8px;padding:6px;text-align:center;background:#fafbfc;}
+  .report-doc .anexo-item img{width:100%;height:140px;object-fit:contain;border-radius:4px;background:#fff;}
+  .report-doc .anexo-item .cap{font-size:10px;color:#555;margin-top:5px;line-height:1.3;}
+  .report-doc .anexo-item .cap b{color:var(--navy);}
+  .report-doc .anexo-file-list{margin-top:8px;font-size:11.5px;color:#555;}
+  .report-doc .anexo-file-list div{padding:4px 0;border-bottom:1px solid #eee;}
+
+  .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:20px;font-size:13px;z-index:200;box-shadow:0 3px 10px rgba(0,0,0,.3);display:none;}
+
+  .filter-row{display:flex;gap:8px;margin-bottom:10px;}
+  .filter-row select{flex:1;}
+  .small-note{font-size:11.5px;color:var(--muted);margin-top:6px;}
+</style>
+</head>
+<body>
+
+<header>
+  <button class="cfgBtn" onclick="openConfig()">⚙️</button>
+  <h1 id="churchNameHeader">Controle Financeiro</h1>
+  <div class="sub">Dízimos • Ofertas • Despesas • Saídas</div>
+</header>
+
+<div class="container">
+
+  <!-- ABA LANÇAMENTOS -->
+  <div class="tab-content active" id="tab-lancamentos">
+
+    <div class="month-selector">
+      <button onclick="mudarMes(-1)">‹</button>
+      <div class="monthLabel" id="monthLabelLanc"></div>
+      <button onclick="mudarMes(1)">›</button>
+    </div>
+
+    <div class="card">
+      <div class="summary-grid">
+        <div class="summary-item"><div class="lbl">Entradas do mês</div><div class="val" id="sumEntradas">R$ 0,00</div></div>
+        <div class="summary-item"><div class="lbl">Despesas do mês</div><div class="val" id="sumDespesas">R$ 0,00</div></div>
+        <div class="summary-item saida-box full-width"><div class="lbl">Saídas de Saldo do mês</div><div class="val" id="sumSaidas">R$ 0,00</div></div>
+        <div class="summary-item saldo full-width"><div class="lbl">Saldo atual (com saldo anterior)</div><div class="val" id="sumSaldo">R$ 0,00</div></div>
+      </div>
+      <div class="small-note" id="saldoAnteriorNote"></div>
+    </div>
+
+    <div class="card">
+      <div class="filter-row">
+        <select id="filtroTipo" onchange="renderLista()">
+          <option value="todos">Todos os lançamentos</option>
+          <option value="dizimo">Dízimos</option>
+          <option value="oferta">Ofertas</option>
+          <option value="despesa">Despesas</option>
+          <option value="saida">Saídas de Saldo</option>
+        </select>
+      </div>
+      <div id="listaLancamentos"></div>
+    </div>
+  </div>
+
+  <!-- ABA RELATÓRIOS -->
+  <div class="tab-content" id="tab-relatorios">
+    <div class="card">
+      <h3 style="margin-top:0;color:var(--navy);">Gerar Relatório</h3>
+      <label>Mês de referência</label>
+      <input type="month" id="relMonth">
+      <label>Tipo de relatório</label>
+      <select id="relTipo">
+        <option value="parcial">Relatório Parcial</option>
+        <option value="final">Relatório Final Mensal</option>
+      </select>
+      <div style="margin-top:14px;">
+        <button class="btn btn-primary btn-block" onclick="gerarRelatorio()">📄 Gerar Relatório</button>
+      </div>
+    </div>
+
+    <div class="card" id="relatorioResultado" style="display:none;">
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button class="btn btn-secondary" onclick="baixarPDF()">⬇️ Salvar em PDF</button>
+        <button class="btn btn-outline" onclick="compartilharWhatsAppArquivo()">📎 Enviar PDF pelo WhatsApp</button>
+        <button class="btn btn-outline" onclick="compartilharWhatsAppTexto()">💬 Enviar resumo (texto)</button>
+      </div>
+      <div class="report-preview">
+        <div id="reportDoc" class="report-doc"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABA CONFIG -->
+  <div class="tab-content" id="tab-config">
+    <div class="card">
+      <h3 style="margin-top:0;color:var(--navy);">Dados da Igreja</h3>
+      <label>Nome da Igreja</label>
+      <input type="text" id="cfgNome" placeholder="Igreja Congregacional de Parque Maíra">
+      <label>Endereço</label>
+      <input type="text" id="cfgEndereco" placeholder="Rua Chico Mendes, 159 – Parque Maíra">
+      <label>Tesoureiro(a) / Responsável</label>
+      <input type="text" id="cfgResponsavel" placeholder="Pr. Carlos Alberto Machado da Silva">
+      <div style="margin-top:14px;">
+        <button class="btn btn-primary btn-block" onclick="salvarConfig()">Salvar Configurações</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0;color:var(--navy);">Dados</h3>
+      <div class="btn-row">
+        <button class="btn btn-outline" onclick="exportarBackup()">⬇️ Exportar backup (JSON)</button>
+        <button class="btn btn-outline" onclick="document.getElementById('importFile').click()">⬆️ Importar backup</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importarBackup(event)">
+      <div class="small-note">Os dados ficam salvos neste navegador/celular (localStorage). Faça backup periodicamente.</div>
+    </div>
+  </div>
+
+</div>
+
+<button class="fab" id="fabAdd" onclick="abrirModalLancamento()">+</button>
+
+<div class="tabs">
+  <button class="active" data-tab="lancamentos" onclick="mudarAba('lancamentos')"><span class="ic">📒</span>Lançamentos</button>
+  <button data-tab="relatorios" onclick="mudarAba('relatorios')"><span class="ic">📊</span>Relatórios</button>
+  <button data-tab="config" onclick="mudarAba('config')"><span class="ic">⚙️</span>Config</button>
+</div>
+
+<!-- MODAL LANÇAMENTO -->
+<div class="modal-overlay" id="modalLancamento">
+  <div class="modal">
+    <button class="modal-close" onclick="fecharModalLancamento()">×</button>
+    <h3 id="modalTitulo">Novo Lançamento</h3>
+    <input type="hidden" id="editId">
+
+    <label>Tipo</label>
+    <select id="fTipo" onchange="toggleAnexoField()">
+      <option value="dizimo">Dízimo</option>
+      <option value="oferta">Oferta</option>
+      <option value="despesa">Despesa</option>
+      <option value="saida">Saída de Saldo / Transf.</option>
+    </select>
+
+    <label>Data</label>
+    <input type="date" id="fData">
+
+    <label>Descrição</label>
+    <input type="text" id="fDescricao" placeholder="Ex: Dízimo - Irmão João / Repasse para Sede">
+
+    <label>Valor (R$)</label>
+    <input type="number" step="0.01" min="0" id="fValor" placeholder="0,00">
+
+    <div id="anexoField" style="display:none;">
+      <label>Nota fiscal / Recibo / Comprovante (PNG, JPG, foto, PDF ou DOC)</label>
+      <input type="file" id="fAnexo" accept="image/*,.pdf,.doc,.docx" onchange="preverAnexo(event)">
+      <div id="anexoPreview" class="small-note"></div>
+    </div>
+
+    <div class="btn-row" style="margin-top:16px;">
+      <button class="btn btn-primary" style="flex:1" onclick="salvarLancamento()">Salvar</button>
+      <button class="btn btn-outline" style="flex:1" onclick="fecharModalLancamento()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   ARMAZENAMENTO
+========================================================= */
+const LS_ENTRIES = 'church_finance_entries_v1';
+const LS_CONFIG  = 'church_finance_config_v1';
+
+function loadEntries(){
+  try{ return JSON.parse(localStorage.getItem(LS_ENTRIES)) || []; }catch(e){ return []; }
+}
+function saveEntries(list){
+  try{
+    localStorage.setItem(LS_ENTRIES, JSON.stringify(list));
+    return true;
+  }catch(e){
+    alert('Não foi possível salvar: o armazenamento do navegador está cheio. Tente anexar arquivos menores ou remova anexos antigos.');
+    return false;
+  }
+}
+function loadConfig(){
+  try{ return JSON.parse(localStorage.getItem(LS_CONFIG)) || {}; }catch(e){ return {}; }
+}
+function saveConfig(cfg){ localStorage.setItem(LS_CONFIG, JSON.stringify(cfg)); }
+
+let entries = loadEntries();
+let config = loadConfig();
+
+/* =========================================================
+   ESTADO
+========================================================= */
+const hoje = new Date();
+let mesAtualRef = new Date(hoje.getFullYear(), hoje.getMonth(), 1); 
+
+const MESES_PT = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+
+function mesKey(d){
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+}
+function mesKeyFromDateStr(dateStr){
+  const parts = dateStr.split('-'); 
+  return parts[0] + '-' + parts[1];
+}
+function formatarMoeda(v){
+  return (v<0?'-':'') + 'R$ ' + Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display='block';
+  setTimeout(()=>{ t.style.display='none'; }, 2200);
+}
+
+/* =========================================================
+   CÁLCULO DE SALDOS
+========================================================= */
+function calcularResumoAteMes(key){
+  let saldo = 0;
+  entries.forEach(e=>{
+    const k = mesKeyFromDateStr(e.data);
+    if(k < key){
+      saldo += (e.tipo==='despesa' || e.tipo==='saida' ? -e.valor : e.valor);
+    }
+  });
+  return saldo;
+}
+function calcularResumoMes(key){
+  let entradas=0, despesas=0, saidas=0;
+  entries.forEach(e=>{
+    const k = mesKeyFromDateStr(e.data);
+    if(k===key){
+      if(e.tipo==='despesa') despesas += e.valor;
+      else if(e.tipo==='saida') saidas += e.valor;
+      else entradas += e.valor;
+    }
+  });
+  const saldoAnterior = calcularResumoAteMes(key);
+  const saldoAtual = saldoAnterior + entradas - despesas - saidas;
+  return {entradas, despesas, saidas, saldoAnterior, saldoAtual};
+}
+
+/* =========================================================
+   NAVEGAÇÃO DE ABAS
+========================================================= */
+function mudarAba(nome){
+  document.querySelectorAll('.tab-content').forEach(el=>el.classList.remove('active'));
+  document.getElementById('tab-'+nome).classList.add('active');
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+  document.querySelector('.tabs button[data-tab="'+nome+'"]').classList.add('active');
+  document.getElementById('fabAdd').style.display = (nome==='lancamentos') ? 'block' : 'none';
+}
+
+function mudarMes(delta){
+  mesAtualRef = new Date(mesAtualRef.getFullYear(), mesAtualRef.getMonth()+delta, 1);
+  renderTudo();
+}
+
+/* =========================================================
+   RENDER
+========================================================= */
+function renderTudo(){
+  const key = mesKey(mesAtualRef);
+  document.getElementById('monthLabelLanc').textContent = MESES_PT[mesAtualRef.getMonth()] + ' de ' + mesAtualRef.getFullYear();
+
+  const r = calcularResumoMes(key);
+  document.getElementById('sumEntradas').textContent = formatarMoeda(r.entradas);
+  document.getElementById('sumDespesas').textContent = formatarMoeda(r.despesas);
+  document.getElementById('sumSaidas').textContent = formatarMoeda(r.saidas);
+  document.getElementById('sumSaldo').textContent = formatarMoeda(r.saldoAtual);
+  document.getElementById('saldoAnteriorNote').textContent = 'Saldo transferido do mês anterior: ' + formatarMoeda(r.saldoAnterior);
+
+  renderLista();
+
+  const churchName = config.nome || 'Controle Financeiro';
+  document.getElementById('churchNameHeader').textContent = churchName;
+
+  if(!document.getElementById('relMonth').value){
+    document.getElementById('relMonth').value = key;
+  }
+}
+
+function renderLista(){
+  const key = mesKey(mesAtualRef);
+  const filtro = document.getElementById('filtroTipo').value;
+  const lista = document.getElementById('listaLancamentos');
+  let itens = entries.filter(e=> mesKeyFromDateStr(e.data)===key && (filtro==='todos' || e.tipo===filtro));
+  itens.sort((a,b)=> b.data.localeCompare(a.data));
+
+  if(itens.length===0){
+    lista.innerHTML = '<div class="empty">Nenhum lançamento neste mês.</div>';
+    return;
+  }
+
+  lista.innerHTML = itens.map(e=>{
+    const tagLabel = e.tipo==='dizimo'?'Dízimo':(e.tipo==='oferta'?'Oferta':(e.tipo==='despesa'?'Despesa':'Saída de Saldo'));
+    const valorClass = (e.tipo==='despesa' || e.tipo==='saida') ? 'neg' : 'pos';
+    const sinal = (e.tipo==='despesa' || e.tipo==='saida') ? '- ' : '+ ';
+    const dataFmt = e.data.split('-').reverse().join('/');
+    let anexoHtml = '';
+    if(e.anexo){
+      anexoHtml = '<span class="anexo-link" onclick="verAnexo(\''+e.id+'\')">📎 ver anexo</span>';
+    }
+    return '<div class="entry">'+
+      '<div class="info">'+
+        '<span class="tag '+e.tipo+'">'+tagLabel+'</span>'+
+        '<div class="desc">'+escapeHtml(e.descricao || '(sem descrição)')+'</div>'+
+        '<div class="meta">'+dataFmt+'</div>'+
+        anexoHtml+
+      '</div>'+
+      '<div class="actions">'+
+        '<div class="valor '+valorClass+'">'+sinal+formatarMoeda(e.valor)+'</div>'+
+        '<div>'+
+          '<button class="icon-btn" onclick="editarLancamento(\''+e.id+'\')">✏️</button>'+
+          '<button class="icon-btn" onclick="excluirLancamento(\''+e.id+'\')">🗑️</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+/* =========================================================
+   MODAL LANÇAMENTO
+========================================================= */
+let anexoAtual = null; 
+
+function abrirModalLancamento(){
+  document.getElementById('modalTitulo').textContent = 'Novo Lançamento';
+  document.getElementById('editId').value = '';
+  document.getElementById('fTipo').value = 'dizimo';
+  document.getElementById('fData').value = new Date().toISOString().slice(0,10);
+  document.getElementById('fDescricao').value = '';
+  document.getElementById('fValor').value = '';
+  document.getElementById('fAnexo').value = '';
+  document.getElementById('anexoPreview').innerHTML = '';
+  anexoAtual = null;
+  toggleAnexoField();
+  document.getElementById('modalLancamento').classList.add('open');
+}
+function fecharModalLancamento(){
+  document.getElementById('modalLancamento').classList.remove('open');
+}
+function toggleAnexoField(){
+  const tipo = document.getElementById('fTipo').value;
+  document.getElementById('anexoField').style.display = (tipo==='despesa' || tipo==='saida') ? 'block' : 'none';
+}
+
+function editarLancamento(id){
+  const e = entries.find(x=>x.id===id);
+  if(!e) return;
+  document.getElementById('modalTitulo').textContent = 'Editar Lançamento';
+  document.getElementById('editId').value = e.id;
+  document.getElementById('fTipo').value = e.tipo;
+  document.getElementById('fData').value = e.data;
+  document.getElementById('fDescricao').value = e.descricao;
+  document.getElementById('fValor').value = e.valor;
+  anexoAtual = e.anexo || null;
+  document.getElementById('anexoPreview').innerHTML = anexoAtual ? ('Anexo atual: '+escapeHtml(anexoAtual.nome)) : '';
+  document.getElementById('fAnexo').value = '';
+  toggleAnexoField();
+  document.getElementById('modalLancamento').classList.add('open');
+}
+
+function excluirLancamento(id){
+  if(!confirm('Excluir este lançamento? Esta ação não pode ser desfeita.')) return;
+  entries = entries.filter(e=>e.id!==id);
+  saveEntries(entries);
+  renderTudo();
+  toast('Lançamento excluído.');
+}
+
+function preverAnexo(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const preview = document.getElementById('anexoPreview');
+  preview.textContent = 'Processando anexo...';
+
+  if(file.type.startsWith('image/')){
+    const reader = new FileReader();
+    reader.onload = function(ev){
+      const img = new Image();
+      img.onload = function(){
+        const maxDim = 1000;
+        let w = img.width, h = img.height;
+        if(w>maxDim || h>maxDim){
+          if(w>h){ h = Math.round(h*maxDim/w); w = maxDim; }
+          else { w = Math.round(w*maxDim/h); h = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img,0,0,w,h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+        anexoAtual = {data: dataUrl, tipo:'image', nome: file.name};
+        preview.textContent = 'Anexo pronto: ' + file.name;
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  } else {
+    const reader = new FileReader();
+    reader.onload = function(ev){
+      anexoAtual = {data: ev.target.result, tipo:'file', nome: file.name};
+      preview.textContent = 'Anexo pronto: ' + file.name;
+      if(file.size > 2*1024*1024){
+        preview.textContent += ' (arquivo grande — pode falhar ao salvar se o armazenamento estiver cheio)';
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+}
+
+function verAnexo(id){
+  const e = entries.find(x=>x.id===id);
+  if(!e || !e.anexo) return;
+  const w = window.open();
+  if(e.anexo.tipo==='image'){
+    w.document.write('<img src="'+e.anexo.data+'" style="max-width:100%;">');
+  } else {
+    w.document.write('<a href="'+e.anexo.data+'" download="'+e.anexo.nome+'">Baixar/abrir: '+e.anexo.nome+'</a>');
+  }
+}
+
+function salvarLancamento(){
+  const tipo = document.getElementById('fTipo').value;
+  const data = document.getElementById('fData').value;
+  const descricao = document.getElementById('fDescricao').value.trim();
+  const valor = parseFloat(document.getElementById('fValor').value);
+  const editId = document.getElementById('editId').value;
+
+  if(!data){ alert('Informe a data.'); return; }
+  if(!valor || valor<=0){ alert('Informe um valor válido.'); return; }
+
+  if(editId){
+    const e = entries.find(x=>x.id===editId);
+    e.tipo = tipo; e.data = data; e.descricao = descricao; e.valor = valor;
+    if(anexoAtual) e.anexo = anexoAtual;
+  } else {
+    entries.push({
+      id: 'e' + Date.now() + Math.random().toString(36).slice(2,7),
+      tipo, data, descricao, valor,
+      anexo: anexoAtual,
+      criadoEm: new Date().toISOString()
+    });
+  }
+
+  if(saveEntries(entries)){
+    fecharModalLancamento();
+    renderTudo();
+    toast('Lançamento saved.');
+  }
+}
+
+/* =========================================================
+   CONFIGURAÇÕES
+========================================================= */
+function openConfig(){ mudarAba('config'); }
+
+function salvarConfig(){
+  config = {
+    nome: document.getElementById('cfgNome').value.trim(),
+    endereco: document.getElementById('cfgEndereco').value.trim(),
+    responsavel: document.getElementById('cfgResponsavel').value.trim()
+  };
+  saveConfig(config);
+  renderTudo();
+  toast('Configurações salvas.');
+}
+
+function preencherConfigForm(){
+  document.getElementById('cfgNome').value = config.nome || '';
+  document.getElementById('cfgEndereco').value = config.endereco || '';
+  document.getElementById('cfgResponsavel').value = config.responsavel || '';
+}
+
+function exportarBackup(){
+  const data = { entries, config };
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'backup-financeiro-igreja-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+}
+function importarBackup(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    try{
+      const data = JSON.parse(ev.target.result);
+      if(!confirm('Importar irá substituir os dados atuais. Continuar?')) return;
+      entries = data.entries || [];
+      config = data.config || {};
+      saveEntries(entries); saveConfig(config);
+      preencherConfigForm();
+      renderTudo();
+      toast('Backup importado com sucesso.');
+    }catch(e){ alert('Arquivo inválido.'); }
+  };
+  reader.readAsText(file);
+}
+
+/* =========================================================
+   RELATÓRIOS
+========================================================= */
+let ultimoRelatorioTitulo = '';
+
+function gerarRelatorio(){
+  const key = document.getElementById('relMonth').value;
+  if(!key){ alert('Selecione o mês.'); return; }
+  const tipoRel = document.getElementById('relTipo').value;
+  const [ano, mes] = key.split('-');
+  const nomeMes = MESES_PT[parseInt(mes,10)-1];
+
+  const r = calcularResumoMes(key);
+  const itensMes = entries.filter(e=> mesKeyFromDateStr(e.data)===key).sort((a,b)=>a.data.localeCompare(b.data));
+
+  const churchName = config.nome || 'Igreja';
+  const endereco = config.endereco || '';
+  const responsavel = config.responsavel || '';
+  const tituloRel = tipoRel==='final' ? 'Relatório Final Mensal' : 'Relatório Parcial';
+  ultimoRelatorioTitulo = tituloRel + ' - ' + nomeMes + ' ' + ano;
+
+  let linhas = '';
+  itensMes.forEach(e=>{
+    const tagLabel = e.tipo==='dizimo'?'Dízimo':(e.tipo==='oferta'?'Oferta':(e.tipo==='despesa'?'Despesa':'Saída de Saldo'));
+    const dataFmt = e.data.split('-').reverse().join('/');
+    const valorFmt = (e.tipo==='despesa' || e.tipo==='saida'?'- ': '+ ') + formatarMoeda(e.valor);
+    const clipe = e.anexo ? ' 📎' : '';
+    linhas += '<tr><td>'+dataFmt+'</td><td>'+tagLabel+'</td><td>'+escapeHtml(e.descricao||'')+clipe+'</td><td style="text-align:right;">'+valorFmt+'</td></tr>';
+  });
+  if(itensMes.length===0){
+    linhas = '<tr><td colspan="4" style="text-align:center;color:#888;">Nenhum lançamento neste mês</td></tr>';
+  }
+
+  const dataEmissao = new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+
+  const comAnexoImagem = itensMes.filter(e=> e.anexo && e.anexo.tipo==='image');
+  const comAnexoArquivo = itensMes.filter(e=> e.anexo && e.anexo.tipo!=='image');
+
+  let anexosHtml = '';
+  if(comAnexoImagem.length > 0 || comAnexoArquivo.length > 0){
+    anexosHtml += '<div class="anexos-title">📎 Notas Fiscais e Recibos Anexados</div>';
+
+    if(comAnexoImagem.length > 0){
+      anexosHtml += '<div class="anexos-grid">';
+      comAnexoImagem.forEach(e=>{
+        const dataFmt = e.data.split('-').reverse().join('/');
+        anexosHtml += '<div class="anexo-item">'+
+          '<img src="'+e.anexo.data+'">'+
+          '<div class="cap"><b>'+dataFmt+'</b><br>'+escapeHtml(e.descricao||'')+'<br>'+formatarMoeda(e.valor)+'</div>'+
+        '</div>';
+      });
+      anexosHtml += '</div>';
+    }
+
+    if(comAnexoArquivo.length > 0){
+      anexosHtml += '<div class="anexo-file-list">';
+      comAnexoArquivo.forEach(e=>{
+        const dataFmt = e.data.split('-').reverse().join('/');
+        anexosHtml += '<div>📄 '+dataFmt+' — '+escapeHtml(e.descricao||'')+' — arquivo anexado: '+escapeHtml(e.anexo.nome)+'</div>';
+      });
+      anexosHtml += '</div>';
+    }
+  }
+
+  const html = ''+
+    '<h2>'+tituloRel+'</h2>'+
+    '<div class="rmeta">'+
+      '<strong>'+escapeHtml(churchName)+'</strong>'+(endereco?'<br>'+escapeHtml(endereco):'')+
+      '<br>Referente a: '+nomeMes.charAt(0).toUpperCase()+nomeMes.slice(1)+' de '+ano+
+      (responsavel?'<br>Responsável: '+escapeHtml(responsavel):'')+
+      '<br>Emitido em: '+dataEmissao+
+    '</div>'+
+    '<div class="grid-summary">'+
+      '<div class="box"><div class="l">Saldo Anterior</div><div class="v">'+formatarMoeda(r.saldoAnterior)+'</div></div>'+
+      '<div class="box"><div class="l">Entradas</div><div class="v" style="color:#2e7d32">'+formatarMoeda(r.entradas)+'</div></div>'+
+      '<div class="box"><div class="l">Despesas</div><div class="v" style="color:#c62828">'+formatarMoeda(r.despesas)+'</div></div>'+
+      '<div class="box"><div class="l">Saídas de Saldo</div><div class="v" style="color:#e65100">'+formatarMoeda(r.saidas)+'</div></div>'+
+    '</div>'+
+    '<table><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th style="text-align:right;">Valor</th></tr></thead>'+
+    '<tbody>'+linhas+'</tbody></table>'+
+    '<div class="saldofinal"><div class="l" style="color:#f0d878;font-size:11px;text-transform:uppercase;">Saldo Final do Mês (transferido automaticamente para o próximo mês)</div><div class="v">'+formatarMoeda(r.saldoAtual)+'</div></div>'+
+    anexosHtml;
+
+  document.getElementById('reportDoc').innerHTML = html;
+  document.getElementById('relatorioResultado').style.display = 'block';
+  document.getElementById('relatorioResultado').scrollIntoView({behavior:'smooth'});
+}
+
+/* =========================================================
+   EXPORTAR PDF / WHATSAPP
+========================================================= */
+function gerarPdfBlob(callback){
+  const elemento = document.getElementById('reportDoc');
+
+  html2canvas(elemento, { scale: 2, backgroundColor: '#ffffff', useCORS: true }).then(function(canvas){
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF('p', 'mm', 'a4');
+
+    const margem = 10;
+    const larguraPagina = 210 - margem * 2;     
+    const alturaPaginaUtil = 297 - margem * 2;  
+
+    const larguraImg = larguraPagina;
+    const alturaImg = canvas.height * larguraImg / canvas.width;
+    const imgData = canvas.toDataURL('image/png');
+
+    if (alturaImg <= alturaPaginaUtil){
+      pdf.addImage(imgData, 'PNG', margem, margem, larguraImg, alturaImg);
+    } else {
+      let alturaRestante = alturaImg;
+      let posicaoY = margem;
+      pdf.addImage(imgData, 'PNG', margem, posicaoY, larguraImg, alturaImg);
+      alturaRestante -= alturaPaginaUtil;
+
+      while (alturaRestante > 0){
+        posicaoY = -(alturaImg - alturaRestante) + margem;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', margem, posicaoY, larguraImg, alturaImg);
+        alturaRestante -= alturaPaginaUtil;
+      }
+    }
+
+    callback(pdf, pdf.output('blob'));
+  }).catch(function(erro){
+    console.error('Erro ao gerar PDF:', erro);
+    alert('Não foi possível gerar o PDF. Tente novamente.');
+  });
+}
+
+function baixarPDF(){
+  if(!document.getElementById('reportDoc').innerHTML){ alert('Gere o relatório primeiro.'); return; }
+  gerarPdfBlob(function(doc){
+    const nomeArquivo = (ultimoRelatorioTitulo || 'relatorio').replace(/[^a-zA-Z0-9]+/g,'-') + '.pdf';
+    doc.save(nomeArquivo);
+    toast('PDF salvo/baixado.');
+  });
+}
+
+function compartilharWhatsAppArquivo(){
+  if(!document.getElementById('reportDoc').innerHTML){ alert('Gere o relatório primeiro.'); return; }
+  gerarPdfBlob(function(doc, blob){
+    const nomeArquivo = (ultimoRelatorioTitulo || 'relatorio').replace(/[^a-zA-Z0-9]+/g,'-') + '.pdf';
+    const file = new File([blob], nomeArquivo, {type:'application/pdf'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      navigator.share({
+        files:[file],
+        title: ultimoRelatorioTitulo,
+        text: ultimoRelatorioTitulo
+      }).catch(()=>{});
+    } else {
+      alert('Este navegador não permite compartilhar arquivos diretamente. O PDF será baixado — envie manualmente pelo WhatsApp.');
+      doc.save(nomeArquivo);
+    }
+  });
+}
+
+function compartilharWhatsAppTexto(){
+  const key = document.getElementById('relMonth').value;
+  const r = calcularResumoMes(key);
+  const [ano, mes] = key.split('-');
+  const nomeMes = MESES_PT[parseInt(mes,10)-1];
+  const churchName = config.nome || 'Igreja';
+  let texto = '*'+ (ultimoRelatorioTitulo || 'Relatório Financeiro') +'*\n';
+  texto += churchName + '\n';
+  texto += 'Mês: ' + nomeMes.charAt(0).toUpperCase()+nomeMes.slice(1) + ' de ' + ano + '\n\n';
+  texto += 'Saldo anterior: ' + formatarMoeda(r.saldoAnterior) + '\n';
+  texto += 'Entradas: ' + formatarMoeda(r.entradas) + '\n';
+  texto += 'Despesas: ' + formatarMoeda(r.despesas) + '\n';
+  texto += 'Saídas de Saldo: ' + formatarMoeda(r.saidas) + '\n';
+  texto += '*Saldo final: ' + formatarMoeda(r.saldoAtual) + '*';
+  const url = 'https://wa.me/?text=' + encodeURIComponent(texto);
+  window.open(url, '_blank');
+}
+
+/* =========================================================
+   INICIALIZAÇÃO
+========================================================= */
+document.getElementById('fData').value = new Date().toISOString().slice(0,10);
+preencherConfigForm();
+renderTudo();
+</script>
+</body>
+</html>
